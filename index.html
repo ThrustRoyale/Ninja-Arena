@@ -6,8 +6,8 @@
 <meta name="theme-color" content="#15161a">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<style>*{box-sizing:border-box}body{margin:0}#score.ag .side.r{background:linear-gradient(90deg,rgba(106,166,255,.34),rgba(106,166,255,0));box-shadow:inset 3px 0 0 #6aa6ff}
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<style>*{box-sizing:border-box}html,body{touch-action:manipulation;overscroll-behavior:none;-webkit-text-size-adjust:100%}body{margin:0}#score.ag .side.r{background:linear-gradient(90deg,rgba(106,166,255,.34),rgba(106,166,255,0));box-shadow:inset 3px 0 0 #6aa6ff}
 #score.ag .side.b{background:linear-gradient(270deg,rgba(255,107,114,.34),rgba(255,107,114,0));box-shadow:inset -3px 0 0 #ff6b72}
 #score.ag .r .num{color:#8dbcff}#score.ag .b .num{color:#ff8a90}
 .pane.wide{width:min(480px,92vw)}
@@ -196,7 +196,7 @@ button.mb.marw:disabled{opacity:.25;cursor:default}
 #netModes button.mb{flex-direction:column;gap:2px;min-height:62px}
 #netQR{position:static;inset:auto;flex:none;width:min(260px,70vw,52vh);height:auto;aspect-ratio:1;image-rendering:pixelated;background:#fff;border-radius:10px}
 #netCam{width:min(260px,100%);aspect-ratio:1;object-fit:cover;border-radius:12px;background:#000}
-.netBox textarea{width:100%;height:54px;resize:none;border-radius:12px;border:2px solid rgba(255,255,255,.25);background:rgba(255,255,255,.08);color:#fff;font:600 12px ui-monospace,Menlo,Consolas,monospace;padding:8px;word-break:break-all}
+.netBox textarea{width:100%;height:54px;resize:none;border-radius:12px;border:2px solid rgba(255,255,255,.25);background:rgba(255,255,255,.08);color:#fff;font:600 16px ui-monospace,Menlo,Consolas,monospace;padding:8px;word-break:break-all}
 .netHint{margin:0;font:600 13px/1.35 system-ui,sans-serif;opacity:.8}
 #netCam[hidden],#netQR[hidden],#netOut[hidden],#netInBox[hidden],#netScan[hidden]{display:none}
 @media(orientation:landscape) and (max-height:560px){#netPane:has(#netPair:not([hidden])){width:min(640px,100%);padding:10px 14px;gap:6px}#netPane:has(#netPair:not([hidden])) h2{font-size:19px;margin:0}
@@ -3947,6 +3947,11 @@ if(navigator.share){
 }
 
 play.focus();
+</script>
+<script>
+// iPhone zooms the page on a double tap or a pinch and then cannot zoom back out: switch both off (the game is always full screen)
+for(const ev of ['gesturestart','gesturechange','gestureend'])document.addEventListener(ev,e=>e.preventDefault(),{passive:false});
+document.addEventListener('dblclick',e=>e.preventDefault(),{passive:false});
 </script>
 <script>if('serviceWorker' in navigator&&location.protocol==='https:'||location.hostname==='localhost')navigator.serviceWorker.register('sw.js').catch(()=>{});</script>
 </body>
