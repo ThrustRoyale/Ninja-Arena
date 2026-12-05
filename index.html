@@ -159,6 +159,7 @@ body.editing #pause,body.editing #full{visibility:hidden}
 /* main menu: title in the middle, mode picker with the Start button under it, docked bottom right */
 #mainPane{--dockH:190px;position:relative;width:100%;height:100%;max-width:none;justify-content:center;padding-bottom:var(--dockH)}
 #mainPane.started{--dockH:84px}
+#mainPane>.pauseRow{display:flex;gap:10px;width:min(340px,86vw)}#mainPane>.pauseRow[hidden]{display:none}.pauseRow .mb{flex:1;min-width:0;padding:10px 8px;font-size:18px}
 #mainPane>button.mb{width:min(340px,86vw)}
 #mainPane>.dock{position:absolute;right:max(0px,env(safe-area-inset-right,0px));bottom:max(0px,env(safe-area-inset-bottom,0px));width:min(300px,100%);display:flex;flex-direction:column;gap:10px}
 .modeBox{display:flex;flex-direction:column;gap:6px;padding:10px 10px 10px 14px;border-radius:18px;text-align:left;background:rgba(21,22,26,.88);border:1px solid rgba(255,255,255,.12);box-shadow:0 18px 50px rgba(0,0,0,.45)}
@@ -224,6 +225,10 @@ body.split #pause{top:50%;left:50%;right:auto;transform:translate(-50%,-50%)}
 .half button.sJump{right:calc(var(--ir) + 14*var(--u));bottom:calc(18*var(--u) + var(--ib));width:calc(88*var(--u));height:calc(88*var(--u));background:var(--red)}
 .half button.sSlide{right:calc(var(--ir) + 112*var(--u));bottom:calc(18*var(--u) + var(--ib));width:calc(62*var(--u));height:calc(62*var(--u));background:#2f9e6b}
 .half button.sRel{right:calc(var(--ir) + 132*var(--u));bottom:calc(118*var(--u) + var(--ib));width:calc(62*var(--u));height:calc(62*var(--u));background:#3b7dd8;font-size:calc(11*var(--u))}
+.half button.sScope{bottom:auto;border-radius:12px;gap:calc(6*var(--u));width:calc(78*var(--u));height:calc(44*var(--u));font-size:calc(15*var(--u));right:max(12px,var(--ir));top:calc(10px + var(--it))}
+.half button.sScope svg{width:calc(22*var(--u));height:calc(22*var(--u))}
+.half.r[data-r="0"] button.sScope{right:auto;left:max(12px,var(--il))}
+#split.tab .half button.sScope{top:30px}
 .half .sSlots{position:absolute;top:calc(48px + var(--it));display:flex;gap:8px}
 .half.l .sSlots,.half[data-r="180"] .sSlots,#split.tab .half .sSlots{left:max(12px,var(--il))}.half.r[data-r="0"] .sSlots{right:max(12px,var(--ir))}#split.tab .half[data-r] .sSlots{right:auto}
 .half .sSlots button{position:static;border-radius:12px;width:calc(70*var(--u));height:calc(64*var(--u));flex-direction:column;font-size:calc(12*var(--u))}
@@ -252,6 +257,7 @@ body.split #move,body.split #fire,body.split #jump,body.split #reload,body.split
 <div id="menu">
   <button id="gear" class="mb gear" type="button" aria-label="Settings">&#x2699;</button>
   <div class="pane" id="mainPane"><h1>NINJA ARENA</h1><button id="swapChar" class="mb" type="button" hidden>Switch character</button><button id="swapLoad" class="mb" type="button" hidden>Change loadout</button><button id="netLeave" class="mb" type="button" hidden>Leave match</button>
+    <div class="pauseRow" id="pauseRow" hidden><button id="restartBtn" class="mb" type="button">Restart</button><button id="toMain" class="mb" type="button">Main menu</button></div>
     <div class="dock">
       <div class="modeBox" id="modeBox" role="group" aria-label="Game mode"><small>Mode</small>
         <div class="modeRow"><button id="modePrev" class="mb marw" type="button" aria-label="Previous mode">&#x2039;</button><span class="modeTxt" aria-live="polite"><b id="modeName">Deathmatch</b><small id="modeDesc">First to 10 kills wins</small></span><button id="modeNext" class="mb marw" type="button" aria-label="Next mode">&#x203A;</button></div></div>
@@ -1613,7 +1619,7 @@ QRCode.createBytes = function(buffer, rsBlocks) {
 module.exports = QRCode;
 
 M['index']=module.exports}
-return{QRCode:M.index,level:M.QRErrorCorrectLevel}})();
+return{QRCode:M.index,level:M.QRErrorCorrectLevel,RS:M.QRRSBlock}})();
 </script>
 <script>
 const PARTS={"legB": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"640\" height=\"780\" viewBox=\"0 0 320 390\"><defs>\n    <clipPath id=\"torso\">\n      <rect x=\"104\" y=\"226\" width=\"116\" height=\"116\" rx=\"30\"/>\n    </clipPath>\n    <clipPath id=\"head\">\n      <rect x=\"64\" y=\"65\" width=\"195\" height=\"162\" rx=\"72\"/>\n    </clipPath>\n  </defs><rect x=\"124\" y=\"300\" width=\"30\" height=\"58\" rx=\"8\" fill=\"#24262C\"/><rect x=\"124\" y=\"346\" width=\"36\" height=\"15\" rx=\"7\" fill=\"#15161A\"/><rect x=\"140\" y=\"349\" width=\"14\" height=\"3\" rx=\"1.5\" fill=\"#3C404A\"/></svg>", "legF": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"640\" height=\"780\" viewBox=\"0 0 320 390\"><defs>\n    <clipPath id=\"torso\">\n      <rect x=\"104\" y=\"226\" width=\"116\" height=\"116\" rx=\"30\"/>\n    </clipPath>\n    <clipPath id=\"head\">\n      <rect x=\"64\" y=\"65\" width=\"195\" height=\"162\" rx=\"72\"/>\n    </clipPath>\n  </defs><rect x=\"172\" y=\"300\" width=\"30\" height=\"58\" rx=\"8\" fill=\"#2D3037\"/><rect x=\"172\" y=\"346\" width=\"36\" height=\"15\" rx=\"7\" fill=\"#15161A\"/><rect x=\"188\" y=\"349\" width=\"14\" height=\"3\" rx=\"1.5\" fill=\"#3C404A\"/></svg>", "sash": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"640\" height=\"780\" viewBox=\"0 0 320 390\"><defs>\n    <clipPath id=\"torso\">\n      <rect x=\"104\" y=\"226\" width=\"116\" height=\"116\" rx=\"30\"/>\n    </clipPath>\n    <clipPath id=\"head\">\n      <rect x=\"64\" y=\"65\" width=\"195\" height=\"162\" rx=\"72\"/>\n    </clipPath>\n  </defs><g transform=\"translate(0 -26)\"><polygon points=\"116,316 78,306 74,326 116,330\" fill=\"#A8242B\"/><polygon points=\"116,324 82,338 90,356 116,340\" fill=\"#D8343A\"/></g></svg>", "armF": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"640\" height=\"780\" viewBox=\"0 0 320 390\"><defs>\n    <clipPath id=\"torso\">\n      <rect x=\"104\" y=\"226\" width=\"116\" height=\"116\" rx=\"30\"/>\n    </clipPath>\n    <clipPath id=\"head\">\n      <rect x=\"64\" y=\"65\" width=\"195\" height=\"162\" rx=\"72\"/>\n    </clipPath>\n  </defs><g transform=\"translate(0 -26)\"><rect x=\"202\" y=\"246\" width=\"34\" height=\"76\" rx=\"15\" fill=\"#D9A56F\"/></g></svg>", "torso": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"640\" height=\"780\" viewBox=\"0 0 320 390\"><defs>\n    <clipPath id=\"torso\">\n      <rect x=\"104\" y=\"226\" width=\"116\" height=\"116\" rx=\"30\"/>\n    </clipPath>\n    <clipPath id=\"head\">\n      <rect x=\"64\" y=\"65\" width=\"195\" height=\"162\" rx=\"72\"/>\n    </clipPath>\n  </defs><g transform=\"translate(0 -26)\"><g clip-path=\"url(#torso)\">\n    <rect x=\"96\" y=\"218\" width=\"134\" height=\"130\" fill=\"#2D3037\"/>\n    <rect x=\"96\" y=\"218\" width=\"34\" height=\"130\" fill=\"#24262C\"/>\n    <rect x=\"96\" y=\"244\" width=\"134\" height=\"14\" fill=\"#1A1B1F\"/>\n    <path d=\"M173 250 L197 283 L221 250 M197 283 L197 314\" fill=\"none\" stroke=\"#A8242B\" stroke-width=\"11\" stroke-linejoin=\"round\"/>\n    <circle cx=\"197\" cy=\"283\" r=\"8\" fill=\"#D8343A\"/>\n    <rect x=\"96\" y=\"312\" width=\"134\" height=\"20\" fill=\"#D8343A\"/>\n    <rect x=\"96\" y=\"312\" width=\"34\" height=\"20\" fill=\"#000000\" opacity=\"0.2\"/>\n  </g></g></svg>", "armN": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"640\" height=\"780\" viewBox=\"0 0 320 390\"><defs>\n    <clipPath id=\"torso\">\n      <rect x=\"104\" y=\"226\" width=\"116\" height=\"116\" rx=\"30\"/>\n    </clipPath>\n    <clipPath id=\"head\">\n      <rect x=\"64\" y=\"65\" width=\"195\" height=\"162\" rx=\"72\"/>\n    </clipPath>\n  </defs><g transform=\"translate(0 -26)\"><rect x=\"86\" y=\"246\" width=\"34\" height=\"80\" rx=\"15\" fill=\"#F4C48A\"/><rect x=\"86\" y=\"297\" width=\"34\" height=\"12\" fill=\"#D8343A\"/></g></svg>", "tails": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"640\" height=\"780\" viewBox=\"0 0 320 390\"><defs>\n    <clipPath id=\"torso\">\n      <rect x=\"104\" y=\"226\" width=\"116\" height=\"116\" rx=\"30\"/>\n    </clipPath>\n    <clipPath id=\"head\">\n      <rect x=\"64\" y=\"65\" width=\"195\" height=\"162\" rx=\"72\"/>\n    </clipPath>\n  </defs><g transform=\"translate(0 -1)\"><polygon points=\"90,108 32,90 28,112 90,130\" fill=\"#A8242B\"/><polygon points=\"90,122 40,124 50,146 90,140\" fill=\"#D8343A\"/></g></svg>", "head": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"640\" height=\"780\" viewBox=\"0 0 320 390\"><defs>\n    <clipPath id=\"torso\">\n      <rect x=\"104\" y=\"226\" width=\"116\" height=\"116\" rx=\"30\"/>\n    </clipPath>\n    <clipPath id=\"head\">\n      <rect x=\"64\" y=\"65\" width=\"195\" height=\"162\" rx=\"72\"/>\n    </clipPath>\n  </defs><g transform=\"translate(0 -1)\"><g clip-path=\"url(#head)\">\n    <rect x=\"40\" y=\"50\" width=\"250\" height=\"220\" fill=\"#222428\"/>\n    <path d=\"M83.1 99.1 A47 47 0 0 1 121.4 77\" fill=\"none\" stroke=\"#34373F\" stroke-width=\"7\"/>\n    <rect x=\"121\" y=\"138\" width=\"186\" height=\"60\" rx=\"22\" fill=\"#F4C48A\"/>\n    <rect x=\"40\" y=\"100\" width=\"260\" height=\"28\" fill=\"#D8343A\"/>\n    <rect x=\"208\" y=\"174\" width=\"15\" height=\"18\" rx=\"7\" fill=\"#E3A56B\"/>\n    \n    \n    \n    \n    <path d=\"M174 148 L189 154\" fill=\"none\" stroke=\"#1A1B1F\" stroke-width=\"10\" stroke-linecap=\"round\"/>\n    <path d=\"M252 148 L237 154\" fill=\"none\" stroke=\"#1A1B1F\" stroke-width=\"10\" stroke-linecap=\"round\"/>\n    \n  </g></g></svg>"};
@@ -3122,12 +3128,12 @@ function drawHalf(i){
   g.save();g.setTransform(1,0,0,1,0,0);g.beginPath();g.rect(VIEW.x,VIEW.y,VIEW.w,VIEW.h);g.clip();draw();g.restore();VIEW=null;
 }
 function drawSplit(dt){
-  camUpdate(dt);drawHalf(0);
+  const z0=Z;Z=LV[ZI[0]][0];camUpdate(dt);drawHalf(0);
   const keep={x:camX,y:camY,snap:camSnap,px:p.x,py:p.y,sx:shX,sy:shY,st:shakeT};
-  camX=view2.x;camY=view2.y;camSnap=view2.snap||keep.snap;p.x=bot.x;p.y=bot.y;shakeT=0;camUpdate(dt);p.x=keep.px;p.y=keep.py;
+  Z=LV[ZI[1]][0];camX=view2.x;camY=view2.y;camSnap=view2.snap||keep.snap;p.x=bot.x;p.y=bot.y;shakeT=0;camUpdate(dt);p.x=keep.px;p.y=keep.py;
   view2.x=camX;view2.y=camY;view2.snap=false;
   drawHalf(1);
-  camX=keep.x;camY=keep.y;camSnap=false;shX=keep.sx;shY=keep.sy;shakeT=keep.st;
+  Z=z0;camX=keep.x;camY=keep.y;camSnap=false;shX=keep.sx;shY=keep.sy;shakeT=keep.st;
 }
 function loop(t){const dt=Math.max(0,Math.min(.033,(t-(last??t))/1000));last=t;if(!paused){if(SPLIT)stepSplit(dt);else{stepP(dt);if(NET.on)netStep(dt);else stepBot(dt)}combat(dt);updLoot(dt);if(!NET.on)botLoot();updEvade(dt);if(SPLIT)paintSplit()}if(SPLIT)drawSplit(dt);else{camUpdate(dt);draw()}requestAnimationFrame(loop)}
 requestAnimationFrame(loop);
@@ -3243,7 +3249,7 @@ $('weapBack').onclick=()=>{if(splitPick===2){splitPick=1;showMel()}else if(split
 $('melBack').onclick=()=>showWeap(loadSwitch);
 swapLoad.onclick=()=>showWeap(true);
 let charSwitch=false;
-function showPane(settings){netPane.hidden=true;mainPane.hidden=settings;setPane.hidden=!settings;charPane.hidden=true;weapPane.hidden=true;melPane.hidden=true;gear.hidden=settings;swapBtn.hidden=!ui.started||NET.on||SPLIT;swapLoad.hidden=!ui.started||NET.on||SPLIT;$('netLeave').hidden=!((NET.on||SPLIT)&&ui.started);modeBox.hidden=ui.started;mainPane.classList.toggle('started',ui.started)}
+function showPane(settings){netPane.hidden=true;mainPane.hidden=settings;setPane.hidden=!settings;charPane.hidden=true;weapPane.hidden=true;melPane.hidden=true;gear.hidden=settings;swapBtn.hidden=!ui.started||NET.on||SPLIT;swapLoad.hidden=!ui.started||NET.on||SPLIT;$('netLeave').hidden=true;$('pauseRow').hidden=!ui.started;modeBox.hidden=ui.started;mainPane.classList.toggle('started',ui.started)}
 function drawPreview(id,set,eyes){
   const c=$(id),x=c.getContext('2d');x.clearRect(0,0,c.width,c.height);x.save();x.scale(c.width/320,c.height/390);
   for(const n of ['tails','legB','legF','sash','torso','armN','armF','head'])if(set[n].naturalWidth)x.drawImage(set[n],0,0,320,390);
@@ -3287,6 +3293,16 @@ document.addEventListener('fullscreenchange',()=>{document.fullscreenElement?loc
 document.addEventListener('webkitfullscreenchange',()=>{document.webkitFullscreenElement?lockLand():unlockLand()});
 addEventListener('pagehide',unlockLand);
 addEventListener('pointerdown',()=>{if(ui.started&&!document.fullscreenElement){const r=document.documentElement,ask=r.requestFullscreen||r.webkitRequestFullscreen;if(ask)Promise.resolve(ask.call(r)).then(lockLand,()=>{}).catch(()=>{});else lockLand()}},{once:true});
+// pause menu: start this match again, or leave it for the main menu (works the same in one-player, split screen and online)
+$('restartBtn').onclick=()=>{
+  if(NET.on){ // both players have to agree: the match starts again once the friend taps Restart (or Play again) too
+    if(!NET.again){netRematch();if(NET.again)netToast('Waiting for your friend to restart…')}
+    else netToast('Waiting for your friend to restart…');
+    resume();return;
+  }
+  restart();if(SPLIT){view2.snap=true;paintSplit()}resume();
+};
+$('toMain').onclick=()=>{if(SPLIT)splitEnd();else if(NET.on)netLeave();else{ui.started=false;restart();openMenu()}};
 gear.onclick=()=>showPane(true);
 $('setBack').onclick=()=>showPane(false);
 // the top-left arrow does whatever the open screen's own back action does
@@ -3339,7 +3355,239 @@ for(const ev of ['pointerup','pointercancel'])addEventListener(ev,e=>{if(ud&&e.p
 const LAN={pc:null,dc:null,stream:null,scanT:0,code:'',run:0,t:0};
 function lanCamOff(){clearTimeout(LAN.scanT);if(LAN.stream)LAN.stream.getTracks().forEach(t=>t.stop());LAN.stream=null;const v=$('netCam');v.srcObject=null;v.hidden=true;$('netScan').textContent='Scan with camera'}
 function lanStop(){LAN.run++;clearTimeout(LAN.t);lanCamOff();const pc=LAN.pc,dc=LAN.dc;LAN.pc=LAN.dc=null;LAN.code='';try{dc&&dc.close()}catch(e){}if(pc)setTimeout(()=>{try{pc.close()}catch(e){}},150)}
-const canScan=async()=>{try{return !!(window.BarcodeDetector&&navigator.mediaDevices&&(await BarcodeDetector.getSupportedFormats()).includes('qr_code'))}catch(e){return false}};
+// ---- QR reader for browsers with no built-in one (iPhone Safari and home-screen apps): finds the QR in a camera frame and decodes it
+const QRDec=(()=>{
+const EXP=new Uint8Array(512),LOG=new Uint8Array(256);
+{let x=1;for(let i=0;i<255;i++){EXP[i]=x;LOG[x]=i;x<<=1;if(x&256)x^=0x11d}for(let i=255;i<512;i++)EXP[i]=EXP[i-255]}
+const mul=(a,b)=>a&&b?EXP[LOG[a]+LOG[b]]:0;
+// Reed-Solomon: repairs damaged codewords in place; false when too damaged
+function rsFix(cw,nec){
+  const n=cw.length,S=new Array(nec).fill(0);let bad=false;
+  for(let i=0;i<nec;i++){let s=0;for(let j=0;j<n;j++)s=mul(s,EXP[i])^cw[j];S[i]=s;if(s)bad=true}
+  if(!bad)return true;
+  let C=[1],B=[1],L=0,m=1,b=1;
+  for(let i=0;i<nec;i++){
+    let d=S[i];for(let j=1;j<=L;j++)d^=mul(C[j]||0,S[i-j]);
+    if(!d){m++;continue}
+    const T=C.slice(),coef=mul(d,EXP[255-LOG[b]]);
+    while(C.length<B.length+m)C.push(0);
+    for(let j=0;j<B.length;j++)C[j+m]^=mul(coef,B[j]);
+    if(2*L<=i){L=i+1-L;B=T;b=d;m=1}else m++;
+  }
+  if(L*2>nec)return false;
+  const pos=[];
+  for(let p=0;p<n;p++){let s=0;for(let j=0;j<C.length;j++)s^=mul(C[j],EXP[((255-p)%255*j)%255]);if(!s)pos.push(p)}
+  if(pos.length!==L)return false;
+  const Om=new Array(nec).fill(0);
+  for(let i=0;i<nec;i++)for(let j=0;j<=i&&j<C.length;j++)Om[i]^=mul(C[j],S[i-j]);
+  for(const p of pos){
+    const xi=EXP[(255-p)%255],xi2=mul(xi,xi);
+    let num=0,xp=1;for(let i=0;i<nec;i++){num^=mul(Om[i],xp);xp=mul(xp,xi)}
+    let den=0;xp=1;for(let j=1;j<C.length;j+=2){den^=mul(C[j],xp);xp=mul(xp,xi2)}
+    if(!den)return false;
+    cw[n-1-p]^=mul(mul(EXP[p],num),EXP[255-LOG[den]]);
+  }
+  for(let i=0;i<nec;i++){let s=0;for(let j=0;j<n;j++)s=mul(s,EXP[i])^cw[j];if(s)return false}
+  return true;
+}
+// 1 = dark. Each pixel is compared with the average around it, so uneven light does not matter
+function binarize(img){
+  const w=img.width,h=img.height,d=img.data,g=new Uint8Array(w*h);
+  for(let i=0,j=0;i<g.length;i++,j+=4)g[i]=(d[j]*77+d[j+1]*150+d[j+2]*29)>>8;
+  const W=w+1,I=new Int32Array(W*(h+1));
+  for(let y=0;y<h;y++){let r=0;for(let x=0;x<w;x++){r+=g[y*w+x];I[(y+1)*W+x+1]=I[y*W+x+1]+r}}
+  const hw=Math.max(8,Math.round(Math.min(w,h)/10)),out=new Uint8Array(w*h);
+  for(let y=0;y<h;y++){const y0=Math.max(0,y-hw),y1=Math.min(h,y+hw+1);
+    for(let x=0;x<w;x++){const x0=Math.max(0,x-hw),x1=Math.min(w,x+hw+1);
+      const m=(I[y1*W+x1]-I[y0*W+x1]-I[y1*W+x0]+I[y0*W+x0])/((x1-x0)*(y1-y0));
+      out[y*w+x]=g[y*w+x]<m*0.92-2?1:0}}
+  return out;
+}
+// checks the 1:1:3:1:1 stripes of a finder square along a row or a column through (x,y)
+function crossLine(B,w,h,x,y,horiz){
+  const n=horiz?w:h,p=horiz?x:y,at=i=>horiz?B[y*w+i]:B[i*w+x];
+  if(at(p)!==1)return null;
+  let s=p;while(s>0&&at(s-1)===1)s--;let e=p;while(e<n-1&&at(e+1)===1)e++;
+  const c=e-s+1;
+  let i=s-1,l1=0;while(i>=0&&at(i)===0){l1++;i--}if(i<0)return null;
+  let d1=0;while(i>=0&&at(i)===1){d1++;i--}
+  let j=e+1,r1=0;while(j<n&&at(j)===0){r1++;j++}if(j>=n)return null;
+  let d2=0;while(j<n&&at(j)===1){d2++;j++}
+  const u=(l1+d1+c+r1+d2)/7,t=u*.75;
+  if(Math.abs(c-3*u)>3*t||Math.abs(l1-u)>t||Math.abs(d1-u)>t||Math.abs(r1-u)>t||Math.abs(d2-u)>t)return null;
+  return{u,c:(s+e)/2};
+}
+function findFinders(B,w,h){
+  const found=[];
+  for(let y=0;y<h;y++){
+    const runs=[],st=[];let x=0;const c0=B[y*w];
+    while(x<w){const v=B[y*w+x],s=x;while(x<w&&B[y*w+x]===v)x++;runs.push(x-s);st.push(s)}
+    for(let i=0;i+4<runs.length;i++){
+      if(((i&1)===0)!==(c0===1))continue;
+      const a=runs[i],b=runs[i+1],c=runs[i+2],d=runs[i+3],e=runs[i+4],u=(a+b+c+d+e)/7,t=u*.75;
+      if(u<1.2||Math.abs(a-u)>t||Math.abs(b-u)>t||Math.abs(d-u)>t||Math.abs(e-u)>t||Math.abs(c-3*u)>3*t)continue;
+      const cx=Math.round(st[i]+a+b+(c-1)/2);
+      const v=crossLine(B,w,h,cx,y,false);if(!v)continue;
+      const cy=Math.round(v.c),hz=crossLine(B,w,h,cx,cy,true);if(!hz)continue;
+      const X=hz.c,Y=v.c,U=(v.u+hz.u)/2;
+      let f=found.find(q=>Math.hypot(q.x-X,q.y-Y)<Math.max(q.u,U)*2);
+      if(f){f.x=(f.x*f.n+X)/(f.n+1);f.y=(f.y*f.n+Y)/(f.n+1);f.u=(f.u*f.n+U)/(f.n+1);f.n++}
+      else found.push({x:X,y:Y,u:U,n:1});
+    }
+  }
+  return found.filter(f=>f.n>=2).sort((a,b)=>b.n-a.n).slice(0,9);
+}
+function triples(F){
+  const out=[];
+  for(let i=0;i<F.length;i++)for(let j=i+1;j<F.length;j++)for(let k=j+1;k<F.length;k++){
+    const P=[F[i],F[j],F[k]];let best=null;
+    for(let o=0;o<3;o++){
+      const O=P[o],A=P[(o+1)%3],C=P[(o+2)%3],ax=A.x-O.x,ay=A.y-O.y,cx=C.x-O.x,cy=C.y-O.y,la=Math.hypot(ax,ay),lc=Math.hypot(cx,cy);
+      if(!la||!lc)continue;
+      const cos=Math.abs((ax*cx+ay*cy)/(la*lc)),r=Math.abs(Math.log(la/lc)),us=P.map(q=>q.u),mr=Math.log(Math.max(...us)/Math.min(...us));
+      if(cos>.4||r>.5||mr>.5)continue;
+      const sc=cos+r+mr-0.03*Math.min(P[0].n,P[1].n,P[2].n);if(!best||sc<best.sc){
+        // TR and BL: with y pointing down, TL->TR then TL->BL turns clockwise (positive cross product)
+        const sw=ax*cy-ay*cx>0;best={sc,TL:O,TR:sw?A:C,BL:sw?C:A}}
+    }
+    if(best)out.push(best);
+  }
+  return out.sort((a,b)=>a.sc-b.sc).slice(0,6);
+}
+function homography(src,dst){ // maps src[i]=[u,v] to dst[i]=[x,y]
+  const M=[];
+  for(let i=0;i<4;i++){const[u,v]=src[i],[x,y]=dst[i];
+    M.push([u,v,1,0,0,0,-u*x,-v*x,x]);M.push([0,0,0,u,v,1,-u*y,-v*y,y])}
+  for(let c=0;c<8;c++){
+    let p=c;for(let r=c+1;r<8;r++)if(Math.abs(M[r][c])>Math.abs(M[p][c]))p=r;
+    if(Math.abs(M[p][c])<1e-9)return null;
+    [M[c],M[p]]=[M[p],M[c]];
+    for(let r=0;r<8;r++)if(r!==c){const f=M[r][c]/M[c][c];for(let k=c;k<9;k++)M[r][k]-=f*M[c][k]}
+  }
+  const h=M.map((r,i)=>r[8]/r[i]);
+  return(u,v)=>{const z=h[6]*u+h[7]*v+1;return[(h[0]*u+h[1]*v+h[2])/z,(h[3]*u+h[4]*v+h[5])/z]};
+}
+function alignCenters(v){
+  if(v<2)return[];
+  const D=17+4*v,n=Math.floor(v/7)+2,last=D-7,step=v===32?26:Math.ceil((D-13)/(2*(n-1)))*2,a=[6];
+  for(let i=n-2;i>=0;i--)a.push(last-i*step);
+  return a;
+}
+function fnMap(v){
+  const D=17+4*v,f=new Uint8Array(D*D);
+  for(let r=0;r<D;r++)for(let c=0;c<D;c++){
+    if((r<9&&c<9)||(r<9&&c>=D-8)||(r>=D-8&&c<9)||r===6||c===6)f[r*D+c]=1;
+    if(v>=7&&((r<6&&c>=D-11&&c<D-8)||(c<6&&r>=D-11&&r<D-8)))f[r*D+c]=1;
+  }
+  const ac=alignCenters(v),L=ac.length;
+  for(let i=0;i<L;i++)for(let j=0;j<L;j++){
+    if((i===0&&j===0)||(i===0&&j===L-1)||(i===L-1&&j===0))continue;
+    for(let dr=-2;dr<=2;dr++)for(let dc=-2;dc<=2;dc++)f[(ac[i]+dr)*D+ac[j]+dc]=1;
+  }
+  return f;
+}
+const FMT=[];for(let d=0;d<32;d++){let v=d<<10;for(let i=14;i>=10;i--)if((v>>i)&1)v^=0x537<<(i-10);FMT.push(((d<<10)|v)^0x5412)}
+const pop=x=>{let n=0;while(x){n+=x&1;x>>=1}return n};
+function readFormat(bit,D){
+  const g=(r,c)=>bit(r,c);let a=0,b=0;
+  for(let i=0;i<6;i++)a=a<<1|g(8,i);a=a<<1|g(8,7);a=a<<1|g(8,8);a=a<<1|g(7,8);for(let j=5;j>=0;j--)a=a<<1|g(j,8);
+  for(let j=D-1;j>=D-7;j--)b=b<<1|g(j,8);for(let i=D-8;i<D;i++)b=b<<1|g(8,i);
+  let best=-1,bd=4;
+  for(let d=0;d<32;d++){const e=Math.min(pop(FMT[d]^a),pop(FMT[d]^b));if(e<bd){bd=e;best=d}}
+  return best<0?null:{ec:best>>3,mask:best&7};
+}
+const MASK=[(r,c)=>(r+c)%2===0,(r,c)=>r%2===0,(r,c)=>c%3===0,(r,c)=>(r+c)%3===0,(r,c)=>(((r/2)|0)+((c/3)|0))%2===0,(r,c)=>(r*c)%2+(r*c)%3===0,(r,c)=>((r*c)%2+(r*c)%3)%2===0,(r,c)=>(((r+c)%2)+(r*c)%3)%2===0];
+function parse(bytes,v){
+  let pos=0;const nb=bytes.length*8;
+  const rd=n=>{let x=0;for(let i=0;i<n;i++,pos++)x=x<<1|((bytes[pos>>3]>>(7-(pos&7)))&1);return x};
+  const out=[];
+  while(pos+4<=nb){
+    const m=rd(4);
+    if(m===0)break;
+    if(m===7){const f=rd(8);if(f&128)rd(8);if((f&192)===192)rd(8);continue}
+    if(m!==4)return null; // this game only sends byte-mode codes
+    let n=rd(v<10?8:16);if(pos+n*8>nb)return null;
+    while(n--)out.push(rd(8));
+  }
+  try{return new TextDecoder('utf-8').decode(new Uint8Array(out))}catch(e){return String.fromCharCode.apply(null,out)}
+}
+// module size along a given direction, measured from a finder's centre outward (3.5 modules to the end of its inner square's far ring)
+function rayUnit(B,w,h,F,dx,dy){
+  const at=t=>{const x=Math.round(F.x+dx*t),y=Math.round(F.y+dy*t);return x<0||y<0||x>=w||y>=h?0:B[y*w+x]};
+  const one=s=>{let t=0,st=0,ex=[1,0,1][0];const want=[0,1,0];for(let k=0;k<3;k++){while(at(s*t)!==want[k]){t+=.25;if(t>200)return 0}}return t}; // s: +1 or -1
+  const a=one(1),b=one(-1);return a&&b?(a+b)/7:0;
+}
+function tryDim(B,w,h,T,v,RS){
+  const D=17+4*v,{TL,TR,BL}=T,k=D-7;
+  const ex=[(TR.x-TL.x)/k,(TR.y-TL.y)/k],ey=[(BL.x-TL.x)/k,(BL.y-TL.y)/k];
+  const aff=(u,vv)=>[TL.x+(u-3.5)*ex[0]+(vv-3.5)*ey[0],TL.y+(u-3.5)*ex[1]+(vv-3.5)*ey[1]];
+  const at=(x,y)=>{x=Math.round(x);y=Math.round(y);return x<0||y<0||x>=w||y>=h?0:B[y*w+x]};
+  const src=[[3.5,3.5],[D-3.5,3.5],[3.5,D-3.5]],dst=[[TL.x,TL.y],[TR.x,TR.y],[BL.x,BL.y]];
+  // the fourth point: the small alignment square near the bottom-right corner, found by matching its 5x5 look
+  let ap=null;
+  if(v>=2){
+    const m=D-6.5,[px,py]=aff(m,m),u=(Math.hypot(ex[0],ex[1])+Math.hypot(ey[0],ey[1]))/2,R=Math.max(3,D*.07);
+    let bs=-1,bx=0,by=0;const st=Math.max(.5,u/3);
+    for(let oy=-R*u;oy<=R*u;oy+=st)for(let ox=-R*u;ox<=R*u;ox+=st){
+      let sc=0;
+      for(let dr=-2;dr<=2;dr++)for(let dc=-2;dc<=2;dc++){
+        const X=px+ox+dc*ex[0]+dr*ey[0],Y=py+oy+dc*ex[1]+dr*ey[1];
+        if(at(X,Y)===(Math.max(Math.abs(dr),Math.abs(dc))===1?0:1))sc++;
+      }
+      if(sc>bs){bs=sc;bx=px+ox;by=py+oy}
+    }
+    if(bs>=21)ap=[bx,by];
+  }
+  if(!ap)ap=aff(D-6.5,D-6.5);
+  const Hm=homography([...src,[v>=2?D-6.5:D-6.5,D-6.5]],[...dst,ap]);
+  if(!Hm)return null;
+  const bits=new Uint8Array(D*D);
+  for(let r=0;r<D;r++)for(let c=0;c<D;c++){
+    let s=0;
+    for(const[dx,dy,wt]of[[.5,.5,2],[.25,.5,1],[.75,.5,1],[.5,.25,1],[.5,.75,1]]){const[x,y]=Hm(c+dx,r+dy);if(at(x,y))s+=wt}
+    bits[r*D+c]=s>=3?1:0;
+  }
+  const bit=(r,c)=>bits[r*D+c],fmt=readFormat(bit,D);
+  if(!fmt)return null;
+  const f=fnMap(v),cws=[];let cur=0,nbit=0,up=true;
+  for(let c=D-1;c>0;c-=2){
+    if(c===6)c=5;
+    for(let i=0;i<D;i++){const r=up?D-1-i:i;
+      for(let q=0;q<2;q++){const cc=c-q;if(f[r*D+cc])continue;
+        let b=bits[r*D+cc];if(MASK[fmt.mask](r,cc))b^=1;
+        cur=cur<<1|b;if(++nbit===8){cws.push(cur);cur=0;nbit=0}}}
+    up=!up;
+  }
+  const blocks=RS.getRSBlocks(v,fmt.ec);
+  let total=0,maxD=0,maxE=0;
+  for(const b of blocks){total+=b.totalCount;maxD=Math.max(maxD,b.dataCount);maxE=Math.max(maxE,b.totalCount-b.dataCount)}
+  if(cws.length<total)return null;
+  const bd=blocks.map(()=>[]),be=blocks.map(()=>[]);let p=0;
+  for(let i=0;i<maxD;i++)for(let j=0;j<blocks.length;j++)if(i<blocks[j].dataCount)bd[j].push(cws[p++]);
+  for(let i=0;i<maxE;i++)for(let j=0;j<blocks.length;j++)if(i<blocks[j].totalCount-blocks[j].dataCount)be[j].push(cws[p++]);
+  const data=[];
+  for(let j=0;j<blocks.length;j++){const cw=bd[j].concat(be[j]);if(!rsFix(cw,be[j].length))return null;for(let i=0;i<bd[j].length;i++)data.push(cw[i])}
+  return parse(data,v);
+}
+// img: {data: RGBA pixels, width, height}; returns the text in the QR code, or null
+function decode(img,RS){
+  const w=img.width,h=img.height,B=binarize(img),F=findFinders(B,w,h);
+  if(F.length<3)return null;
+  for(const T of triples(F)){
+    const dX=Math.hypot(T.TR.x-T.TL.x,T.TR.y-T.TL.y),dY=Math.hypot(T.BL.x-T.TL.x,T.BL.y-T.TL.y),ux=[(T.TR.x-T.TL.x)/dX,(T.TR.y-T.TL.y)/dX],uy=[(T.BL.x-T.TL.x)/dY,(T.BL.y-T.TL.y)/dY];
+    const mx=[rayUnit(B,w,h,T.TL,ux[0],ux[1]),rayUnit(B,w,h,T.TR,ux[0],ux[1])].filter(Boolean),my=[rayUnit(B,w,h,T.TL,uy[0],uy[1]),rayUnit(B,w,h,T.BL,uy[0],uy[1])].filter(Boolean);
+    if(!mx.length||!my.length)continue;
+    const est=(dX/(mx.reduce((a,b)=>a+b)/mx.length)+dY/(my.reduce((a,b)=>a+b)/my.length))/2+7;
+    const vs=[];for(let v=1;v<=40;v++)if(Math.abs(17+4*v-est)<=7)vs.push(v);
+    vs.sort((a,b)=>Math.abs(17+4*a-est)-Math.abs(17+4*b-est));
+    for(const v of vs.slice(0,3)){let r=null;try{r=tryDim(B,w,h,T,v,RS)}catch(e){}if(r!=null)return r}
+  }
+  return null;
+}
+return{decode:img=>decode(img,QRLib.RS)};
+})();
+// scanning needs a camera; the browser's own QR reader is used when it has one (Chrome), otherwise QRDec above (iPhone)
+const canScan=async()=>!!(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia);
 // a pairing code keeps only what differs between connections; the rest of the WebRTC description is rebuilt on the other side
 function lanPack(sdp,kind){
   const get=r=>(sdp.match(r)||[])[1];
@@ -3435,7 +3683,7 @@ function camWhy(e){
   const t=!/^(https:|file:)$/.test(at)&&!window.isSecureContext?'Chrome blocks the camera for a game opened this way. Open it from an https:// web link.'
     :at==='content:'?'Chrome blocks the camera for a file opened from your phone’s storage. Open the game from an https:// web link.'
     :!navigator.mediaDevices?'This browser does not let this page use the camera.'
-    :!window.BarcodeDetector||n==='NoReader'?'This browser cannot read QR codes.'
+    :n==='NoReader'?'This browser cannot read QR codes.'
     :n==='NotAllowedError'||n==='SecurityError'?'Camera permission is blocked. Allow Camera for this page in Chrome’s site settings and for Chrome in your phone’s app settings.'
     :n==='NotReadableError'?'The camera is busy. Close other apps that use it, then try again.'
     :n==='NotFoundError'||n==='OverconstrainedError'?'No usable camera was found.'
@@ -3446,15 +3694,22 @@ async function lanScan(){
   if(LAN.stream){lanCamOff();$('netOut').hidden=!LAN.code;return}
   const run=LAN.run,v=$('netCam');
   try{
-    if(!(await canScan()))throw{name:window.BarcodeDetector&&navigator.mediaDevices?'NoReader':''};
-    const st=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'}});
+    if(!(await canScan()))throw{name:''};
+    const st=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment',width:{ideal:1280},height:{ideal:720}}});
     if(run!==LAN.run){st.getTracks().forEach(t=>t.stop());return}
     LAN.stream=st;v.srcObject=st;v.hidden=false;$('netOut').hidden=true;$('netScan').textContent='Stop camera';await v.play();
-    const det=new BarcodeDetector({formats:['qr_code']});
+    let det=null;try{if(window.BarcodeDetector&&(await BarcodeDetector.getSupportedFormats()).includes('qr_code'))det=new BarcodeDetector({formats:['qr_code']})}catch(e){}
+    const cv=document.createElement('canvas'),cx=cv.getContext('2d',{willReadFrequently:true});
+    const read=async()=>{
+      if(det){const r=(await det.detect(v)).find(x=>x.rawValue.startsWith('NA1|'));return r&&r.rawValue}
+      const vw=v.videoWidth,vh=v.videoHeight;if(!vw||!vh)return null;
+      const k=Math.min(1,960/Math.max(vw,vh));cv.width=Math.round(vw*k);cv.height=Math.round(vh*k);cx.drawImage(v,0,0,cv.width,cv.height);
+      const t=QRDec.decode(cx.getImageData(0,0,cv.width,cv.height));return t&&t.startsWith('NA1|')?t:null;
+    };
     const look=async()=>{
       if(LAN.stream!==st)return;
-      try{const r=(await det.detect(v)).find(x=>x.rawValue.startsWith('NA1|'));if(r){$('netOut').hidden=!LAN.code;lanUse(r.rawValue);return}}catch(e){}
-      LAN.scanT=setTimeout(look,200);
+      try{const r=await read();if(r){$('netOut').hidden=!LAN.code;lanUse(r);return}}catch(e){}
+      LAN.scanT=setTimeout(look,det?200:250);
     };
     look();
   }catch(e){lanCamOff();$('netOut').hidden=!LAN.code;netSay(camWhy(e),true)}
@@ -3474,9 +3729,11 @@ var splitPick=0; // 1 or 2 while that player is choosing weapons
 function splitTitles(){const t=splitPick?'Player '+splitPick+': choose your ':'Choose your ';weapPane.querySelector('h2').textContent=t+'weapon';melPane.querySelector('h2').textContent=t+'melee weapon'}
 const splitEl=$('split');let splitUI=[];
 function splitRelease(){for(const u of splitUI)u.reset()}
+const ZI=[0,0]; // each split-screen player's zoom step (an index into LV)
 function buildPad(i){
   const h=document.createElement('div');h.className='half '+(i?'r':'l');
-  h.innerHTML='<div class="sScore"></div><div class="sSlots"><button type="button" aria-label="Weapon 1"></button><button type="button" aria-label="Weapon 2"></button></div><div class="sDead"></div><div class="sMove" aria-label="Move"><span></span></div><button type="button" class="sFire" aria-label="Fire"><span>'+BTN.fire+'</span></button><button type="button" class="sRel">LOAD</button><button type="button" class="sSlide">SLIDE</button><button type="button" class="sJump">JUMP</button>';
+  h.innerHTML='<div class="sScore"></div><div class="sSlots"><button type="button" aria-label="Weapon 1"></button><button type="button" aria-label="Weapon 2"></button></div><div class="sDead"></div><div class="sMove" aria-label="Move"><span></span></div><button type="button" class="sFire" aria-label="Fire"><span>'+BTN.fire+'</span></button><button type="button" class="sRel" aria-label="Reload"></button><button type="button" class="sSlide" aria-label="Slide"></button><button type="button" class="sJump" aria-label="Jump"></button><button type="button" class="sScope" aria-label="Zoom out"><svg viewBox="0 0 40 40"><circle cx="17" cy="17" r="11"/><path d="M25 25 L35 35"/><path d="M12 17 H22"/></svg><span>1X</span></button>';
+  for(const[c,id]of[['.sRel','reload'],['.sSlide','slide'],['.sJump','jump']])h.querySelector(c).innerHTML=$(id).innerHTML; // the same icons as the one-player screen
   splitEl.appendChild(h);
   const H2=i?held2:held,pad=pads[i],key='t'+i,q=c=>h.querySelector(c),resets=[];
   const down=(n,id)=>{if(n==='jump'){if(i)bot.wantJump=.12;else wantJump=.12}if(n==='slide'){if(i)bot.wantSlide=.15;else wantSlide=.15}H2[n].add(id)};
@@ -3503,6 +3760,8 @@ function buildPad(i){
     pad.touch=true;set('fire',d>R);
     if(d>R*.2)stick(true,Math.abs(dx)>R*.12?(dx>0?1:-1):0,Math.max(-1.5,Math.min(1.5,Math.atan2(dy,Math.abs(dx)))));else stick(false,0,0);
   },()=>{pad.touch=false;set('fire',false);stick(false,0,0)});
+  const scB=q('.sScope');
+  scB.addEventListener('pointerdown',e=>{e.preventDefault();ZI[i]=(ZI[i]+1)%LV.length;scB.querySelector('span').textContent=LV[ZI[i]][1]}); // each player zooms their own half
   const sb=[...q('.sSlots').children];
   sb.forEach((b,n)=>b.addEventListener('pointerdown',e=>{e.preventDefault();pad.tap=n}));
   h.addEventListener('contextmenu',e=>e.preventDefault());
@@ -3513,6 +3772,7 @@ function buildPad(i){
       const lbl=w.map(x=>GUNS[x]?(rl>0?'...':am)+'/'+rs:x?'∞':'');
       const k=w.join()+e+lbl.join()+gunOutline;
       if(k!==was){was=k;sb.forEach((b,n)=>{b.innerHTML=(w[n]?ICON[w[n]]:'')+'<span>'+lbl[n]+'</span>';b.classList.toggle('sel',n===e)})}
+      q('.sRel').style.opacity=GUNS[w[e]]?'':'.35';
       const ic=MELEE[w[e]]?'slash':'fire';if(ic!==fk){fk=ic;q('.sFire span').innerHTML=BTN[ic]}
       const sc='<b>You '+(i?score.b:score.p)+'</b><i>–</i><b>'+(i?score.p:score.b)+(i?' P1':' P2')+'</b>';if(sc!==shown){shown=sc;const el=q('.sScore');el.innerHTML=sc}
       const t=f.dead&&!over?'ELIMINATED '+Math.max(1,Math.ceil(f.rt)):'';const dd=q('.sDead');if(dd.textContent!==t)dd.textContent=t;
@@ -3524,7 +3784,7 @@ function splitStart(){
   document.querySelector('#score .r small').textContent='P1';$('sOpp').textContent='P2';
   document.body.classList.add('split');splitEl.hidden=false;
   if(!splitUI.length)splitUI=[buildPad(0),buildPad(1)];
-  Z=1;view2.snap=true;resize();restart();paintSplit();resume();
+  Z=1;ZI[0]=ZI[1]=0;document.querySelectorAll('.sScope span').forEach(x=>{x.textContent='1X'});view2.snap=true;resize();restart();paintSplit();resume();
 }
 function splitEnd(){
   releaseAll();SPLIT=false;for(const n in held2)held2[n].clear();
