@@ -2664,7 +2664,7 @@ function draw(){
   if(!bot.dead)hpBar(bot,SPLIT?'P2':'BLUE','#6aa6ff');
 }
 function hpBar(f,name,col){
-  const w=56,h=10,x=Math.round(f.x-w/2),y=Math.round(f.y-PH-8),r=Math.max(0,f.hp)/MAXHP;
+  const w=56,h=6,x=Math.round(f.x-w/2),y=Math.round(f.y-PH-4),r=Math.max(0,f.hp)/MAXHP;
   g.save();
   g.fillStyle='#0d0e11';g.fillRect(x-3,y-3,w+6,h+6); // sharp dark frame
   g.fillStyle='#3a3d45';g.fillRect(x,y,w,h);
@@ -3067,8 +3067,16 @@ const slashing=(s,slt)=>{if(s<=0)return false;const t=1-s/slt;return t>.3&&t<.6}
 function strike(att,sl,vic){
   const m=MELEE[att.mel];return slashing(sl,m.slt)&&!att.slashHit&&(vic.x-att.x)*att.face>-12&&(vic.x-att.x)*att.face<m.reach&&Math.abs(vic.y-att.y)<70;
 }
+// health comes back on its own once a fighter has gone REGEN_DELAY seconds without being hurt
+const REGEN_DELAY=5,REGEN_RATE=20; // seconds, then health per second
+function regen(f,dt){
+  if(f.hpSeen===undefined||f.hp<f.hpSeen||f.dead)f.hitT=0;else f.hitT=(f.hitT||0)+dt;
+  if(!f.dead&&f.hitT>=REGEN_DELAY&&f.hp<MAXHP)f.hp=Math.min(MAXHP,f.hp+REGEN_RATE*dt);
+  f.hpSeen=f.hp;
+}
 function combat(dt){
   p.prot=Math.max(0,p.prot-dt);bot.prot=Math.max(0,bot.prot-dt);
+  regen(p,dt);if(!NET.on)regen(bot,dt); // online, the friend's own game heals them and sends their health
   const inBox=(b,f)=>{const h=(x,y)=>Math.abs(x-f.x)<17&&y>f.y-PH&&y<f.y+4;return h(b.x,b.y)||(b.px!==undefined&&(h((b.x+b.px)/2,(b.y+b.py)/2)||h(b.px,b.py)))};
   // bullets
   if(!bot.dead)shots=shots.filter(b=>{if(inBox(b,bot)){if(bot.prot<=0){blood(b.x,b.y,Math.sign(b.vx)||1,9);if(!NET.on){bot.hp-=(b.d||GUN_DMG);if(bot.hp<=0&&!bot.dead)kill(bot,true)}}return false}return true});
@@ -3241,11 +3249,16 @@ function buildCards(gridId,ids,labels,pick){
 }
 const markSel=(grid,id)=>{const els=[...$(grid).children];els.forEach(b=>b.classList.toggle('sel',b.dataset.id===id));const f=els.find(b=>b.dataset.id===id)||els[0];if(f)f.focus()};
 function applyLoad(){p.gun=LOAD.gun;p.mel=LOAD.mel;slots[0]=p.gun;slots[1]=p.mel;eq=0;ammo=G().mag;reserve=G().res;reload=0;dropped=false;refresh();labels(true)}
+let rematch=false; // after a match ends, Play again goes back to the weapon screens first
+function startRematch(){
+  rematch=true;releaseAll();document.getElementById('over').hidden=true;menu.hidden=false;
+  if(SPLIT){splitPick=1;showWeap(false)}else showWeap(!NET.on); // one player: the pick restarts the match; online: it asks the friend to rematch
+}
 function showWeap(sw){netPane.hidden=true;loadSwitch=sw;mainPane.hidden=true;setPane.hidden=true;charPane.hidden=true;melPane.hidden=true;weapPane.hidden=false;gear.hidden=true;splitTitles();markSel('weapGrid',splitPick===2?LOAD2.gun:LOAD.gun)}
 function showMel(){netPane.hidden=true;mainPane.hidden=true;setPane.hidden=true;charPane.hidden=true;weapPane.hidden=true;melPane.hidden=false;gear.hidden=true;splitTitles();markSel('melGrid',splitPick===2?LOAD2.mel:LOAD.mel)}
 buildCards('weapGrid',GUN_IDS,['Dmg','Rate','Range','Ammo'],id=>{if(splitPick===2)LOAD2.gun=id;else LOAD.gun=id;showMel()});
-buildCards('melGrid',MEL_IDS,['Dmg','Speed','Reach'],id=>{if(splitPick===2){LOAD2.mel=id;splitStart();return}LOAD.mel=id;applyLoad();if(splitPick===1){splitPick=2;showWeap(false);return}if(loadSwitch){restart();resume()}else if(NET.on)netReady();else showChar(false)});
-$('weapBack').onclick=()=>{if(splitPick===2){splitPick=1;showMel()}else if(splitPick){splitPick=0;showNet()}else showPane(false)};
+buildCards('melGrid',MEL_IDS,['Dmg','Speed','Reach'],id=>{if(splitPick===2){LOAD2.mel=id;splitStart();return}LOAD.mel=id;applyLoad();if(splitPick===1){splitPick=2;showWeap(false);return}if(rematch&&NET.on){rematch=false;menu.hidden=true;document.getElementById('over').hidden=false;netRematch();return}if(loadSwitch){restart();resume()}else if(NET.on)netReady();else showChar(false)});
+$('weapBack').onclick=()=>{if(rematch&&splitPick<2){rematch=false;splitPick=0;menu.hidden=true;document.getElementById('over').hidden=false;return}if(splitPick===2){splitPick=1;showMel()}else if(splitPick){splitPick=0;showNet()}else showPane(false)};
 $('melBack').onclick=()=>showWeap(loadSwitch);
 swapLoad.onclick=()=>showWeap(true);
 let charSwitch=false;
@@ -3279,7 +3292,7 @@ const stepDiff=n=>{ui.diff=DIFFS[(DIFFS.indexOf(ui.diff)+n+DIFFS.length)%DIFFS.l
 $('diffPrev').onclick=()=>stepDiff(-1);$('diffNext').onclick=()=>stepDiff(1);
 play.onclick=()=>{if(ui.started)resume();else if(ui.mode==='friend'&&!NET.on)showNet();else showWeap(false)};
 function resume(){
-  const first=!ui.started;ui.started=true;menu.hidden=true;paused=false;releaseAll();
+  const first=!ui.started;ui.started=true;rematch=false;menu.hidden=true;paused=false;releaseAll();
   if(first){const r=document.documentElement,ask=r.requestFullscreen||r.webkitRequestFullscreen;if(ask)Promise.resolve(ask.call(r)).then(lockLand,lockLand).catch(()=>{});else lockLand()}
   else lockLand();
 }
@@ -3832,7 +3845,7 @@ function netDropped(msg){
 }
 function netLeave(){netSend({t:'bye'});netDropped('')}
 netLeaveBtn.onclick=$('overLeave').onclick=()=>{if(SPLIT)splitEnd();else netLeave()};
-$('again').onclick=()=>{if(NET.on)netRematch();else restart()};
+$('again').onclick=startRematch;
 // the connection service (PeerJS) is only fetched when a friend match is started, so offline play never needs it
 let peerLoad=null;
 function loadPeer(){
