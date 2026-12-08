@@ -3141,7 +3141,7 @@ function draw(){
     const u=surfBelow(bot.x,bot.y);
     g.fillStyle='rgba(0,0,0,.25)';g.beginPath();g.ellipse(bot.x,u+2,Math.max(7,18-(u-bot.y)/10),3,0,0,7);g.fill();
     g.globalAlpha=bot.prot>0?.45+.35*Math.sin(bot.prot*30):1;
-    swapB();IMG=pChar==='agent'?img:imgB;ninja();IMG=img;swapB(); // the opponent is the agent, or the ninja when I am the agent
+    swapB();IMG=charSet(oppChar());ninja();IMG=img;swapB(); // the opponent: the friend's pick, else the agent (or the ninja when I am the agent)
     g.globalAlpha=1;
     if(AL.on)alMark();
   }
@@ -3185,7 +3185,8 @@ const bot={gun:bG,mel:bM,air:1,flipT:0,rv:0,x:0,y:0,vx:0,vy:0,face:-1,ground:fal
   shots:[],casings:[],items:[],ammo:GUNS[bG].mag,reserve:GUNS[bG].res,s0:bG,s1:bM,
   hp:MAXHP,dead:false,rt:0,prot:0,slashHit:false,ai:newAI()};
 Object.assign(p,{hp:MAXHP,dead:false,rt:0,prot:0,slashHit:false});
-let pChar='clerk',myChar='clerk';const score={p:0,b:0};let botMuted=false,over=false,BOTMODE=false,parts=[],skulls=[];
+let pChar='clerk',myChar='clerk';const oppChar=()=>NET.on&&CH[NET.theirChar]?NET.theirChar:(pChar==='agent'?'ninja':'agent'); // who my opponent plays (a friend picks their own character)
+const score={p:0,b:0};let botMuted=false,over=false,BOTMODE=false,parts=[],skulls=[];
 // swap every piece of per-fighter state between the player globals and the bot, so the bot reuses the exact same physics, weapons and drawing code
 const PK=['air','flipT','rv','x','y','vx','vy','face','ground','onBridge','run','amt','time','drop','slideT','slideD','slideCd','gun','mel'];
 function swapB(){
@@ -3249,7 +3250,7 @@ function botLoot(){ // the bot walks over a dropped gun and takes its ammo
 function kill(victim,killerIsPlayer){
   if(solo()&&victim===p){victim.dead=true;victim.rt=RESPAWN;blood(victim.x,victim.y-40,1,16);blood(victim.x,victim.y-40,-1,16);scatter(victim,'#d8343a');return}
   loot.push({x:victim.x,y:victim.y-40,vx:(Math.random()-.5)*160,vy:-300,rest:false,cd:.35,age:0,amt:0,type:victim.gun,am:GUNS[victim.gun].mag,rs:Math.min(GUNS[victim.gun].res,GUNS[victim.gun].mag)});
-  victim.dead=true;victim.rt=RESPAWN;blood(victim.x,victim.y-40,1,16);blood(victim.x,victim.y-40,-1,16);scatter(victim,({ninja:'#d8343a',agent:'#2d3037',clerk:'#e4eaf3'})[victim===p?pChar:(pChar==='agent'?'ninja':'agent')]);if(killerIsPlayer&&!SPLIT){skulls.push({x:victim.x,y:victim.y-40,t:0});shakeT=SHAKE_DUR} // skull and screen shake only for my own kills, right away
+  victim.dead=true;victim.rt=RESPAWN;blood(victim.x,victim.y-40,1,16);blood(victim.x,victim.y-40,-1,16);scatter(victim,({ninja:'#d8343a',agent:'#2d3037',clerk:'#e4eaf3'})[victim===p?pChar:oppChar()]);if(killerIsPlayer&&!SPLIT){skulls.push({x:victim.x,y:victim.y-40,t:0});shakeT=SHAKE_DUR} // skull and screen shake only for my own kills, right away
   if(killerIsPlayer)score.p++;else score.b++;
   if(NET.on&&victim===p)netSend({t:'dead',rd:NET.round,b:score.b}); // I was shot dead: my friend gets the kill
   updScore();
@@ -3341,6 +3342,10 @@ function netRecv(m){
     case 'dead':netDeadIn(m);break;
     case 'drop':if(m.rd===NET.round&&nWid(m.type)&&typeof m.id==='string'&&m.id.length<12&&items.length<20)items.push({type:m.type,id:m.id,x:nClamp(nNum(m.x),30,WW-30),y:nClamp(nNum(m.y),-300,FLOOR),vx:nClamp(nNum(m.vx),-400,400),vy:nClamp(nNum(m.vy),-600,600),cd:.3,rest:false,...netAmmo(m)});break; // a weapon my friend dropped appears for me too
     case 'take':if(m.rd===NET.round)items=items.filter(o=>o.id!==m.id);break; // somebody picked it up
+    case 'chr':if(NET.live||!CH[m.c])break;NET.theirChar=m.c;
+      if(NET.chosen&&m.c===pChar&&!NET.host){NET.chosen=false;NET.ready=false;charNet=true;netToast('Your friend picked '+CH[m.c].name+'. Choose another');showChar()} // same pick at the same moment: the guest chooses again
+      else if(charNet)paintChar();
+      break;
     case 'rdy':if(NET.live)break;NET.theirReady=true;if(NET.ready)netStart();break;
     case 'again':NET.theirAgain=true;if(NET.again)netRestart();break;
     case 'ping':netSend({t:'pong',n:m.n});break;
@@ -3766,11 +3771,12 @@ function startRematch(){
 function showWeap(sw){netPane.hidden=true;loadSwitch=sw;mainPane.hidden=true;setPane.hidden=true;charPane.hidden=true;melPane.hidden=true;weapPane.hidden=false;gear.hidden=true;splitTitles();markSel('weapGrid',splitPick===2?LOAD2.gun:LOAD.gun)}
 function showMel(){netPane.hidden=true;mainPane.hidden=true;setPane.hidden=true;charPane.hidden=true;weapPane.hidden=true;melPane.hidden=false;gear.hidden=true;splitTitles();markSel('melGrid',splitPick===2?LOAD2.mel:LOAD.mel)}
 buildCards('weapGrid',GUN_IDS,['Dmg','Rate','Range','Ammo'],id=>{if(splitPick===2)LOAD2.gun=id;else LOAD.gun=id;showMel()});
-buildCards('melGrid',MEL_IDS,['Dmg','Speed','Reach'],id=>{if(splitPick===2){LOAD2.mel=id;splitStart();return}LOAD.mel=id;applyLoad();if(splitPick===1){splitPick=2;showWeap(false);return}if(rematch&&NET.on){rematch=false;menu.hidden=true;document.getElementById('over').hidden=false;netRematch();return}if(loadSwitch){restart();resume()}else if(NET.on)netReady();else resume()});
-$('weapBack').onclick=()=>{if(rematch&&splitPick<2){rematch=false;splitPick=0;menu.hidden=true;document.getElementById('over').hidden=false;return}if(splitPick===2){splitPick=1;showMel()}else if(splitPick){splitPick=0;showNet()}else showPane(false)};
+buildCards('melGrid',MEL_IDS,['Dmg','Speed','Reach'],id=>{if(splitPick===2){LOAD2.mel=id;splitStart();return}LOAD.mel=id;applyLoad();if(splitPick===1){splitPick=2;showWeap(false);return}if(rematch&&NET.on){rematch=false;menu.hidden=true;document.getElementById('over').hidden=false;netRematch();return}if(loadSwitch){if(rematch||over)restart();resume()}else if(NET.on)netReady();else resume()});
+$('weapBack').onclick=()=>{if(rematch&&splitPick<2){rematch=false;splitPick=0;menu.hidden=true;document.getElementById('over').hidden=false;return}if(NET.on&&!NET.live&&!splitPick){charNet=true;showChar();return}if(splitPick===2){splitPick=1;showMel()}else if(splitPick){splitPick=0;showNet()}else showPane(false)};
 $('melBack').onclick=()=>showWeap(loadSwitch);
 swapLoad.onclick=()=>showWeap(true);
-let charSwitch=false;
+let charSwitch=false,charNet=false; // charNet: friend match connected, both players are picking a character
+
 function showPane(settings){netPane.hidden=true;mainPane.hidden=settings;setPane.hidden=!settings;charPane.hidden=true;weapPane.hidden=true;melPane.hidden=true;gear.hidden=settings;charIcon.hidden=ui.started||NET.on||SPLIT;swapLoad.hidden=!ui.started||NET.on||SPLIT||ui.mode==='br';$('netLeave').hidden=true;$('pauseRow').hidden=!ui.started;modeBox.hidden=ui.started;mainPane.classList.toggle('started',ui.started)}
 function drawPreview(id,set,eyes){
   const c=$(id),x=c.getContext('2d');x.clearRect(0,0,c.width,c.height);x.save();x.scale(c.width/320,c.height/390);
@@ -3794,7 +3800,9 @@ function paintChar(){
   pvStart();
   $('cNm').textContent=CH[viewC].name;$('cTm').textContent=CH[viewC].team;
   for(const [id,c] of [['pickC','clerk'],['pickN','ninja'],['pickA','agent']]){const b=$(id);b.classList.toggle('sel',c===viewC);b.classList.toggle('eq',c===pChar);b.setAttribute('aria-pressed',c===viewC)}
-  const eq=viewC===pChar,eb=$('equipBtn');eb.disabled=eq;eb.textContent=eq?'Equipped':'Equip';
+  const eb=$('equipBtn');
+  if(charNet){const taken=!!(CH[NET.theirChar]&&viewC===NET.theirChar);eb.disabled=taken;eb.textContent=taken?'Taken':'Choose';for(const id of ['pickC','pickN','pickA'])$(id).classList.remove('eq')}
+  else{const eq=viewC===pChar;eb.disabled=eq;eb.textContent=eq?'Equipped':'Equip'}
 }
 // ---- character select: each character animates on a round platform ringed with tiny lights
 const PV={W:380,H:460,cx:190,cy:392,rx:142,ry:34,th:18,t0:0,raf:0,col:{clerk:'255,84,92',ninja:'255,84,92',agent:'104,170,255'}};
@@ -3886,14 +3894,18 @@ function pvFrame(now){
 function pvStart(){PV.t0=performance.now();if(pvStill){pvDraw(.8);setTimeout(()=>pvDraw(.8),400);return}if(!PV.raf)PV.raf=requestAnimationFrame(pvFrame)}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!PV.raf&&!menu.hidden&&!charPane.hidden&&!pvStill)PV.raf=requestAnimationFrame(pvFrame)});
 function paintIcon(){headTo($('ciC'),CH[pChar].set(),CH[pChar].eyes)}
-function showChar(){netPane.hidden=true;mainPane.hidden=true;setPane.hidden=true;weapPane.hidden=true;melPane.hidden=true;charPane.hidden=false;gear.hidden=true;viewC=pChar;
+function showChar(){if(!charNet&&(ui.started||NET.on||SPLIT))return;netPane.hidden=true;mainPane.hidden=true;setPane.hidden=true;weapPane.hidden=true;melPane.hidden=true;charPane.hidden=false;gear.hidden=true;viewC=pChar;
   headTo($('pvClerk'),imgC,true);headTo($('pvN'),img,true);headTo($('pvA'),imgB,false);paintChar();$('pickC').focus()}
 function paintTeam(){$('score').classList.toggle('ag',pChar==='agent');$('sOpp').textContent=NET.on?'Friend':pChar==='agent'?'Ninja':'Agent'}
 $('pickC').onclick=()=>{viewC='clerk';paintChar()};
 $('pickN').onclick=()=>{viewC='ninja';paintChar()};
 $('pickA').onclick=()=>{viewC='agent';paintChar()};
-$('equipBtn').onclick=()=>{pChar=myChar=viewC;paintTeam();uiSave();paintIcon();showPane(false)};
-$('charBack').onclick=()=>showPane(false);
+$('equipBtn').onclick=()=>{
+  if(charNet){ // friend match: lock in my character (not saved as my solo character), tell my friend, then pick weapons
+    if(CH[NET.theirChar]&&viewC===NET.theirChar)return;
+    pChar=viewC;paintTeam();NET.chosen=true;netSend({t:'chr',c:pChar});charNet=false;showWeap(false);return}
+  if(ui.started||NET.on||SPLIT){showPane(false);return}pChar=myChar=viewC;paintTeam();uiSave();paintIcon();showPane(false)};
+$('charBack').onclick=()=>{if(charNet)netLeave();else showPane(false)};
 charIcon.onclick=showChar;
 {const sv=(()=>{try{return JSON.parse(localStorage.getItem(KEY)||'null')}catch(e){return null}})();if(sv&&sv.charV===2&&(sv.char==='ninja'||sv.char==='agent'||sv.char==='clerk'))pChar=myChar=sv.char;paintTeam()}
 /* charV 2: older saves always held 'ninja' by default, so only a choice made since the clerk arrived is kept */
@@ -4462,7 +4474,7 @@ function netClose(){
   const c=NET.conn,pr=NET.peer;NET.conn=NET.peer=null;
   try{c&&c.close()}catch(e){}
   try{pr&&pr.destroy()}catch(e){}
-  NET.on=NET.live=false;NET.tgt=null;NET.ready=NET.theirReady=NET.again=NET.theirAgain=false;NET.stage='';
+  NET.on=NET.live=false;charNet=false;NET.theirChar=null;NET.chosen=false;NET.tgt=null;NET.ready=NET.theirReady=NET.again=NET.theirAgain=false;NET.stage='';
   lastPing=-1;netHudEl.hidden=true;
   const b=$('again');b.textContent='Play again';b.disabled=false;$('overLeave').hidden=true;
 }
@@ -4513,12 +4525,12 @@ function netOpened(){
   clearTimeout(NET.joinT);
   NET.on=true;NET.live=false;NET.round=1;NET.rtt=0;NET.lastRx=performance.now();NET.pingT=0;NET.tgt=null;NET.ready=NET.theirReady=false;
   bot.dead=true;bot.shots=[];
-  pChar=NET.host?'ninja':'agent'; // the host plays the red ninja, the guest the blue agent
+  pChar=myChar;NET.theirChar=null;NET.chosen=false;charNet=true; // both players now pick their own character
   paintTeam();
   clearInterval(NET.timer);NET.timer=setInterval(netTick,33);
   netSend({t:'hi'});
-  netToast('Connected! Pick your weapons');
-  showWeap(false);
+  netToast('Connected! Pick your character');
+  showChar();
 }
 async function netHost(){
   NET.lan=false;NET.host=true;netStage('hosting');netSay('Getting a code…');netCodeOut.textContent='·····';
