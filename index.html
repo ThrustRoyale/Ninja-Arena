@@ -222,6 +222,7 @@ button.mb.marw:disabled{opacity:.25;cursor:default}
 .netRow{display:flex;gap:10px}
 #netStat{margin:0;min-height:20px;font:600 15px/1.3 system-ui,sans-serif;opacity:.85}
 #netStat.bad{color:#ff8a90;opacity:1}
+#rqBox{position:fixed;top:calc(12px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);z-index:10;display:flex;align-items:center;gap:10px;max-width:94vw;padding:8px 10px 8px 18px;border-radius:999px;background:rgba(21,22,26,.96);border:1px solid rgba(255,255,255,.28);color:#fff;font:700 15px system-ui,sans-serif}#rqBox[hidden]{display:none}#rqBox button{min-height:40px;padding:0 16px;border-radius:999px;border:0;font:700 15px system-ui,sans-serif;color:#fff;background:#2f9e5a}#rqBox #rqNo{background:rgba(255,255,255,.16)}
 #netToast{position:fixed;top:calc(12px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);z-index:9;max-width:90vw;padding:10px 18px;border-radius:999px;background:rgba(21,22,26,.92);border:1px solid rgba(255,255,255,.2);color:#fff;font:700 15px system-ui,sans-serif;text-align:center;pointer-events:none}
 #netHud{position:fixed;top:calc(62px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);z-index:5;pointer-events:none;padding:2px 10px;border-radius:999px;background:rgba(21,22,26,.55);color:#7be08f;font:700 11px system-ui,sans-serif;letter-spacing:.06em}
 #netHud[data-q=ok]{color:#f2c744}#netHud[data-q=bad]{color:#ff6b72}
@@ -348,7 +349,7 @@ body.split #move,body.split #fire,body.split #jump,body.split #reload,body.split
     <button id="netBack" class="mb" type="button">Back</button></div>
 </div>
 <div id="split" hidden></div>
-<div id="netToast" role="status" hidden></div><div id="netHud" hidden></div>
+<div id="rqBox" role="alertdialog" hidden><span>Your friend wants to restart</span><button id="rqYes" type="button">Confirm</button><button id="rqNo" type="button">Decline</button></div><div id="netToast" role="status" hidden></div><div id="netHud" hidden></div>
 <button id="navBack" type="button" aria-label="Back" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12H5M11 5l-7 7 7 7"/></svg></button>
 <script>
 // sounds: your own SMG / AR / shotgun / sniper recordings (SMG and AR are a looping burst plus a tail, shotgun and sniper are single shots) and the reload clip
@@ -3185,7 +3186,8 @@ const bot={gun:bG,mel:bM,air:1,flipT:0,rv:0,x:0,y:0,vx:0,vy:0,face:-1,ground:fal
   shots:[],casings:[],items:[],ammo:GUNS[bG].mag,reserve:GUNS[bG].res,s0:bG,s1:bM,
   hp:MAXHP,dead:false,rt:0,prot:0,slashHit:false,ai:newAI()};
 Object.assign(p,{hp:MAXHP,dead:false,rt:0,prot:0,slashHit:false});
-let pChar='clerk',myChar='clerk';const oppChar=()=>NET.on&&CH[NET.theirChar]?NET.theirChar:(pChar==='agent'?'ninja':'agent'); // who my opponent plays (a friend picks their own character)
+let pChar='clerk',myChar='clerk';const netTheirPick=()=>NET.theirChar,netMyPick=()=>pChar;
+const oppChar=()=>NET.on&&CH[NET.theirChar]?NET.theirChar:(pChar==='agent'?'ninja':'agent'); // who my opponent plays (a friend picks their own character)
 const score={p:0,b:0};let botMuted=false,over=false,BOTMODE=false,parts=[],skulls=[];
 // swap every piece of per-fighter state between the player globals and the bot, so the bot reuses the exact same physics, weapons and drawing code
 const PK=['air','flipT','rv','x','y','vx','vy','face','ground','onBridge','run','amt','time','drop','slideT','slideD','slideCd','gun','mel'];
@@ -3342,12 +3344,18 @@ function netRecv(m){
     case 'dead':netDeadIn(m);break;
     case 'drop':if(m.rd===NET.round&&nWid(m.type)&&typeof m.id==='string'&&m.id.length<12&&items.length<20)items.push({type:m.type,id:m.id,x:nClamp(nNum(m.x),30,WW-30),y:nClamp(nNum(m.y),-300,FLOOR),vx:nClamp(nNum(m.vx),-400,400),vy:nClamp(nNum(m.vy),-600,600),cd:.3,rest:false,...netAmmo(m)});break; // a weapon my friend dropped appears for me too
     case 'take':if(m.rd===NET.round)items=items.filter(o=>o.id!==m.id);break; // somebody picked it up
-    case 'chr':if(NET.live||!CH[m.c])break;NET.theirChar=m.c;
-      if(NET.chosen&&m.c===pChar&&!NET.host){NET.chosen=false;NET.ready=false;charNet=true;netToast('Your friend picked '+CH[m.c].name+'. Choose another');showChar()} // same pick at the same moment: the guest chooses again
+    case 'chr':if(NET.live||!CH[m.c])break;
+      NET.theirChar=m.c;
+      if(NET.chosen&&m.c===netMyPick()&&!NET.host){NET.chosen=false;NET.ready=false;charNet=true;netToast('Your friend picked '+CH[m.c].name+'. Choose another');showChar()} // same pick at the same moment: the guest chooses again
       else if(charNet)paintChar();
       break;
     case 'rdy':if(NET.live)break;NET.theirReady=true;if(NET.ready)netStart();break;
-    case 'again':NET.theirAgain=true;if(NET.again)netRestart();break;
+    case 'rq':if(!NET.live)break; // my friend wants to restart
+      if(NET.again){NET.theirAgain=true;netToPick()} // I asked too: both agree
+      else{NET.theirAgain=true;rqShow()}
+      break;
+    case 'rqok':if(NET.again&&NET.live)netToPick();break; // my friend confirmed my request
+    case 'rqno':if(NET.again){NET.again=false;rqReset();netToast('Your friend wants to keep playing')}break;
     case 'ping':netSend({t:'pong',n:m.n});break;
     case 'pong':{const r=performance.now()-nNum(m.n);if(r>=0&&r<5000)NET.rtt=NET.rtt?NET.rtt*.7+r*.3:r;break}
     case 'bye':netDropped('Your friend left the match');break;
@@ -3379,18 +3387,25 @@ function netTick(){ // 30 times a second, even when the tab is in the background
   netHudSet(NET.live&&NET.rtt?Math.round(NET.rtt):0);
 }
 function netStart(){ // both players have picked their loadout
-  NET.ready=NET.theirReady=false;NET.again=NET.theirAgain=false;NET.round=1;NET.live=true;
+  NET.ready=NET.theirReady=false;NET.again=NET.theirAgain=false;NET.round++;NET.live=true;
   restart();resume();
 }
-function netRematch(){
-  NET.again=true;netSend({t:'again'});
-  if(NET.theirAgain)netRestart();
-  else{const b=document.getElementById('again');b.textContent='Waiting for your friend…';b.disabled=true}
+function rqReset(){const b=document.getElementById('again');b.textContent='Play again';b.disabled=false}
+function rqShow(){$('rqBox').hidden=false}
+function rqHide(){$('rqBox').hidden=true}
+function netAskRestart(){ // I want to restart: my friend has to confirm
+  if(!NET.live)return;
+  if(NET.theirAgain){netSend({t:'rqok'});netToPick();return} // they already asked: this is the confirmation
+  if(NET.again){netToast('Waiting for your friend to confirm…');return}
+  NET.again=true;netSend({t:'rq'});
+  const b=document.getElementById('again');b.textContent='Waiting for your friend…';b.disabled=true;
+  netToast('Waiting for your friend to confirm…');
 }
-function netRestart(){
-  NET.again=NET.theirAgain=false;NET.round++;
-  const b=document.getElementById('again');b.textContent='Play again';b.disabled=false;
-  restart();
+function netToPick(){ // both agreed: everybody goes back to character select, then weapons, then the match starts again
+  NET.again=NET.theirAgain=false;rqHide();rqReset();
+  NET.live=false;NET.ready=NET.theirReady=false;NET.chosen=false;NET.theirChar=null;
+  rematch=false;splitPick=0;releaseAll();paused=true;
+  document.getElementById('over').hidden=true;menu.hidden=false;charNet=true;showChar();
 }
 const coast=(arr,dt)=>{for(const b of arr){b.x+=b.vx*dt;b.y+=b.vy*dt}return arr.filter(b=>b.x>14&&b.x<WW-14&&b.y<FLOOR+2&&b.y>(roofOn?ROOF_B:-60)&&!inSolid(b.x,b.y))};
 function stepP(dt){
@@ -3765,14 +3780,17 @@ const markSel=(grid,id)=>{const els=[...$(grid).children];els.forEach(b=>b.class
 function applyLoad(){p.gun=LOAD.gun;p.mel=LOAD.mel;slots[0]=p.gun;slots[1]=p.mel;eq=0;aSlot=0;lastEq=0;st[0]=st[1]=null;swapCand=null;ammo=G().mag;reserve=G().res;reload=0;dropped=false;refresh();showSwap();labels(true)}
 let rematch=false; // after a match ends, Play again goes back to the weapon screens first
 function startRematch(){
+  if(NET.on){netAskRestart();return}
   rematch=true;releaseAll();document.getElementById('over').hidden=true;menu.hidden=false;
-  if(SPLIT){splitPick=1;showWeap(false)}else showWeap(!NET.on); // one player: the pick restarts the match; online: it asks the friend to rematch
+  if(SPLIT){splitPick=1;showWeap(false)}
+  else if(NET.on)netAskRestart(); // friend match: the friend confirms, then both pick a character and weapons
+  else showWeap(true); // vs AI: weapon select, then the pick restarts the match
 }
 function showWeap(sw){netPane.hidden=true;loadSwitch=sw;mainPane.hidden=true;setPane.hidden=true;charPane.hidden=true;melPane.hidden=true;weapPane.hidden=false;gear.hidden=true;splitTitles();markSel('weapGrid',splitPick===2?LOAD2.gun:LOAD.gun)}
 function showMel(){netPane.hidden=true;mainPane.hidden=true;setPane.hidden=true;charPane.hidden=true;weapPane.hidden=true;melPane.hidden=false;gear.hidden=true;splitTitles();markSel('melGrid',splitPick===2?LOAD2.mel:LOAD.mel)}
 buildCards('weapGrid',GUN_IDS,['Dmg','Rate','Range','Ammo'],id=>{if(splitPick===2)LOAD2.gun=id;else LOAD.gun=id;showMel()});
-buildCards('melGrid',MEL_IDS,['Dmg','Speed','Reach'],id=>{if(splitPick===2){LOAD2.mel=id;splitStart();return}LOAD.mel=id;applyLoad();if(splitPick===1){splitPick=2;showWeap(false);return}if(rematch&&NET.on){rematch=false;menu.hidden=true;document.getElementById('over').hidden=false;netRematch();return}if(loadSwitch){if(rematch||over)restart();resume()}else if(NET.on)netReady();else resume()});
-$('weapBack').onclick=()=>{if(rematch&&splitPick<2){rematch=false;splitPick=0;menu.hidden=true;document.getElementById('over').hidden=false;return}if(NET.on&&!NET.live&&!splitPick){charNet=true;showChar();return}if(splitPick===2){splitPick=1;showMel()}else if(splitPick){splitPick=0;showNet()}else showPane(false)};
+buildCards('melGrid',MEL_IDS,['Dmg','Speed','Reach'],id=>{if(splitPick===2){LOAD2.mel=id;splitStart();return}LOAD.mel=id;applyLoad();if(splitPick===1){splitPick=2;showWeap(false);return}if(loadSwitch){if(rematch||over)restart();resume()}else if(NET.on)netReady();else resume()});
+$('weapBack').onclick=()=>{if(NET.on&&!splitPick&&!NET.live){charNet=true;showChar();return}if(rematch&&splitPick<2){rematch=false;splitPick=0;if(over){menu.hidden=true;document.getElementById('over').hidden=false}else showPane(false);return}if(splitPick===2){splitPick=1;showMel()}else if(splitPick){splitPick=0;showNet()}else showPane(false)};
 $('melBack').onclick=()=>showWeap(loadSwitch);
 swapLoad.onclick=()=>showWeap(true);
 let charSwitch=false,charNet=false; // charNet: friend match connected, both players are picking a character
@@ -3801,7 +3819,7 @@ function paintChar(){
   $('cNm').textContent=CH[viewC].name;$('cTm').textContent=CH[viewC].team;
   for(const [id,c] of [['pickC','clerk'],['pickN','ninja'],['pickA','agent']]){const b=$(id);b.classList.toggle('sel',c===viewC);b.classList.toggle('eq',c===pChar);b.setAttribute('aria-pressed',c===viewC)}
   const eb=$('equipBtn');
-  if(charNet){const taken=!!(CH[NET.theirChar]&&viewC===NET.theirChar);eb.disabled=taken;eb.textContent=taken?'Taken':'Choose';for(const id of ['pickC','pickN','pickA'])$(id).classList.remove('eq')}
+  if(charNet){const tp=netTheirPick(),taken=!!(CH[tp]&&viewC===tp);eb.disabled=taken;eb.textContent=taken?'Taken':'Choose';for(const id of ['pickC','pickN','pickA'])$(id).classList.remove('eq')}
   else{const eq=viewC===pChar;eb.disabled=eq;eb.textContent=eq?'Equipped':'Equip'}
 }
 // ---- character select: each character animates on a round platform ringed with tiny lights
@@ -3902,10 +3920,13 @@ $('pickN').onclick=()=>{viewC='ninja';paintChar()};
 $('pickA').onclick=()=>{viewC='agent';paintChar()};
 $('equipBtn').onclick=()=>{
   if(charNet){ // friend match: lock in my character (not saved as my solo character), tell my friend, then pick weapons
-    if(CH[NET.theirChar]&&viewC===NET.theirChar)return;
-    pChar=viewC;paintTeam();NET.chosen=true;netSend({t:'chr',c:pChar});charNet=false;showWeap(false);return}
+    const tp=netTheirPick();if(CH[tp]&&viewC===tp)return;
+    pChar=viewC;paintTeam();
+    NET.chosen=true;netSend({t:'chr',c:viewC});charNet=false;showWeap(false);return}
   if(ui.started||NET.on||SPLIT){showPane(false);return}pChar=myChar=viewC;paintTeam();uiSave();paintIcon();showPane(false)};
-$('charBack').onclick=()=>{if(charNet)netLeave();else showPane(false)};
+$('charBack').onclick=()=>{
+  if(charNet){netLeave();return}
+  showPane(false)};
 charIcon.onclick=showChar;
 {const sv=(()=>{try{return JSON.parse(localStorage.getItem(KEY)||'null')}catch(e){return null}})();if(sv&&sv.charV===2&&(sv.char==='ninja'||sv.char==='agent'||sv.char==='clerk'))pChar=myChar=sv.char;paintTeam()}
 /* charV 2: older saves always held 'ninja' by default, so only a choice made since the clerk arrived is kept */
@@ -3953,12 +3974,11 @@ addEventListener('pagehide',unlockLand);
 addEventListener('pointerdown',()=>{if(ui.started&&!document.fullscreenElement){const r=document.documentElement,ask=r.requestFullscreen||r.webkitRequestFullscreen;if(ask)Promise.resolve(ask.call(r)).then(lockLand,()=>{}).catch(()=>{});else lockLand()}},{once:true});
 // pause menu: start this match again, or leave it for the main menu (works the same in one-player, split screen and online)
 $('restartBtn').onclick=()=>{
-  if(NET.on){ // both players have to agree: the match starts again once the friend taps Restart (or Play again) too
-    if(!NET.again){netRematch();if(NET.again)netToast('Waiting for your friend to restart…')}
-    else netToast('Waiting for your friend to restart…');
-    resume();return;
+  if(NET.on){ // friend match: ask my friend, who has to confirm
+    const theyAsked=NET.theirAgain;netAskRestart();if(!theyAsked)resume();return;
   }
-  restart();if(SPLIT){view2.snap=true;paintSplit()}resume();
+  if(SPLIT||ui.mode==='br'){restart();if(SPLIT){view2.snap=true;paintSplit()}resume();return}
+  startRematch(); // vs AI: weapon select first
 };
 $('toMain').onclick=()=>{if(SPLIT)splitEnd();else if(NET.on)netLeave();else{ui.started=false;restart();openMenu()}};
 tap(gear,()=>showPane(true));
@@ -4476,7 +4496,7 @@ function netClose(){
   try{pr&&pr.destroy()}catch(e){}
   NET.on=NET.live=false;charNet=false;NET.theirChar=null;NET.chosen=false;NET.tgt=null;NET.ready=NET.theirReady=NET.again=NET.theirAgain=false;NET.stage='';
   lastPing=-1;netHudEl.hidden=true;
-  const b=$('again');b.textContent='Play again';b.disabled=false;$('overLeave').hidden=true;
+  const b=$('again');b.textContent='Play again';b.disabled=false;$('overLeave').hidden=true;rqHide();
 }
 function netFail(msg){netClose();showNet('choose');netSay(msg,true)}
 // the friend left, or the link broke: back to the main menu, and the bot is back
@@ -4491,6 +4511,8 @@ function netDropped(msg){
 function netLeave(){netSend({t:'bye'});netDropped('')}
 netLeaveBtn.onclick=$('overLeave').onclick=()=>{if(SPLIT)splitEnd();else netLeave()};
 $('again').onclick=startRematch;
+$('rqYes').onclick=()=>{if(NET.on&&NET.theirAgain){netSend({t:'rqok'});netToPick()}else rqHide()};
+$('rqNo').onclick=()=>{NET.theirAgain=false;rqHide();netSend({t:'rqno'})};
 // the connection service (PeerJS) is only fetched when a friend match is started, so offline play never needs it
 let peerLoad=null;
 function loadPeer(){
